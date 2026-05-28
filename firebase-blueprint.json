@@ -1,0 +1,54 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "avatar": { "type": "string" },
+        "phone": { "type": "string" },
+        "location": { "type": "string" },
+        "memberSince": { "type": "string" },
+        "isBusiness": { "type": "boolean" },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "logo": { "type": "string" }
+      },
+      "required": ["id", "name", "email"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Ad listing",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "category": { "type": "string" },
+        "image": { "type": "string" },
+        "sellerId": { "type": "string" },
+        "seller": { "type": "string" },
+        "location": { "type": "string" },
+        "rating": { "type": "number" },
+        "description": { "type": "string" },
+        "postedAt": { "type": "string" },
+        "isUrgent": { "type": "boolean" },
+        "viewCount": { "type": "number" }
+      },
+      "required": ["id", "name", "price", "sellerId"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile document"
+    },
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Product listing document"
+    }
+  }
+}

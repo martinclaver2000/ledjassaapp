@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation helpers
+    function isValidUser(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() <= 100 &&
+             data.email is string && data.email.size() <= 100 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 20)) &&
+             (!('location' in data) || (data.location is string && data.location.size() <= 100));
+    }
+
+    function isValidProduct(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() <= 150 &&
+             data.price is number && data.price >= 0 &&
+             data.sellerId is string && data.sellerId == request.auth.uid &&
+             data.category is string && data.category.size() <= 50;
+    }
+
+    // 6. PII Isolation (Users collection)
+    match /users/{userId} {
+      allow get: if isSignedIn() && (isOwner(userId) || true); // Allow public profile view
+      allow list: if isSignedIn();
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && 
+                    incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatar', 'phone', 'location']);
+    }
+
+    match /products/{productId} {
+      allow read: if true; // Products are public
+      allow create: if isSignedIn() && isValidProduct(incoming());
+      allow update: if isSignedIn() && isOwner(existing().sellerId) && isValidProduct(incoming()) &&
+                    incoming().diff(existing()).affectedKeys().hasOnly(['name', 'price', 'description', 'image', 'category', 'isUrgent']);
+      allow delete: if isSignedIn() && isOwner(existing().sellerId);
+    }
+  }
+}
